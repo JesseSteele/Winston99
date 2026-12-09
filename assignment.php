@@ -12,7 +12,7 @@ $form = new Form();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_assignment']) && $app->csrf->check()) {
     $id = $app->note->create([
-        'type' => 'memo',
+        'type' => 'task',
         'editor_id' => $uid,
         'body' => '',
     ]);
@@ -28,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $app->csrf->check() && isset($_POST
         $form->fail('m', 'Choose a memo.');
     }
     if ($form->ok()) {
-        $title = writ_title($form->get('title'));
-        $work = clean_title($form->get('work'));
+        $title = writ_title($form->get('title') !== '' ? $form->get('title') : (string) ($memo['title'] ?? ''));
+        $work = clean_title($form->get('work') !== '' ? $form->get('work') : (string) ($memo['work'] ?? ''));
         $blockId = (int) $form->get('block');
         $writerId = (int) $form->get('writer_id');
         $ids = [];
@@ -85,6 +85,14 @@ echo '<p class="sans dk">An assignment is a writ with a memo attached as instruc
 echo '<p>' . post_button('New assignment +', 'Compose a memo and assign it', 'assignment.php', 'new_assignment', '1', 'newNoteButton', $app->csrf->token()) . '</p>';
 if ($form->get('m') === '' && $mid) {
     $form->put('m', (string) $mid);
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $memo) {
+    if ($form->get('work') === '') {
+        $form->put('work', (string) ($memo['work'] ?? ''));
+    }
+    if ($form->get('title') === '') {
+        $form->put('title', (string) ($memo['title'] ?? ''));
+    }
 }
 echo '<form method="post">' . $app->csrf->field();
 echo '<p class="field sans"><label for="m">Memo</label>' . $form->select('m', $memos, 'Choose a memo…') . '</p>';

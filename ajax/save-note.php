@@ -17,6 +17,12 @@ if ($app->auth->atLeast('editor')) {
     if (isset($_POST['type'])) {
         $extra['type'] = $_POST['type'] === 'task' ? 'task' : 'memo';
     }
+    if (isset($_POST['title'])) {
+        $extra['title'] = clean_title($_POST['title']);
+    }
+    if (isset($_POST['work'])) {
+        $extra['work'] = clean_title($_POST['work']);
+    }
     if (isset($_POST['editor_set_writer_id'])) {
         $extra['editor_set_writer_id'] = (int) $_POST['editor_set_writer_id'];
     }

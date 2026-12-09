@@ -256,6 +256,8 @@ function winston99_legacy_lift(Db $db): string
             "ADD COLUMN seen_writer ENUM('new','read','archived') NOT NULL DEFAULT 'new'",
             "ADD COLUMN seen_observer ENUM('new','read','archived') NOT NULL DEFAULT 'new'",
             "ADD COLUMN writing_time INT UNSIGNED DEFAULT 0",
+            "ADD COLUMN title VARCHAR(122) DEFAULT NULL",
+            "ADD COLUMN work VARCHAR(122) DEFAULT NULL",
         ],
         'blocks' => [
             "ADD COLUMN facility_id BIGINT UNSIGNED DEFAULT NULL",
@@ -406,6 +408,8 @@ function winston99_ensure_rewrite_columns(Db $db): string
             'seen_writer' => "ADD COLUMN seen_writer ENUM('new','read','archived') NOT NULL DEFAULT 'new'",
             'seen_observer' => "ADD COLUMN seen_observer ENUM('new','read','archived') NOT NULL DEFAULT 'new'",
             'writing_time' => "ADD COLUMN writing_time INT UNSIGNED DEFAULT 0",
+            'title' => "ADD COLUMN title VARCHAR(122) DEFAULT NULL",
+            'work' => "ADD COLUMN work VARCHAR(122) DEFAULT NULL",
         ],
         'blocks' => [
             'facility_id' => "ADD COLUMN facility_id BIGINT UNSIGNED DEFAULT NULL",

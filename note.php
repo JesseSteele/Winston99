@@ -9,7 +9,7 @@ $assignWanted = isset($_GET['assign']) || isset($_POST['new_assignment']) || !em
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['new_note']) || isset($_POST['new_assignment'])) && $app->csrf->check()) {
     $id = $app->note->create([
-        'type' => $isEditor ? 'memo' : 'note',
+        'type' => $isEditor ? ((isset($_POST['new_assignment']) || $assignWanted) ? 'task' : 'memo') : 'note',
         'writer_id' => $isEditor ? null : $uid,
         'editor_id' => $isEditor ? $uid : null,
         'body' => '',
@@ -39,6 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $n && $isEditor && $app->csrf->chec
     $writerId = (int) ($_POST['editor_set_writer_id'] ?? 0);
     $app->note->saveBody($nid, clean_body($_POST['body'] ?? $n['body'] ?? ''), [
         'type' => ($_POST['type'] ?? '') === 'task' ? 'task' : 'memo',
+        'title' => clean_title($_POST['title'] ?? ''),
+        'work' => clean_title($_POST['work'] ?? ''),
         'editor_set_writer_id' => $writerId,
         'editor_set_block' => $blockId,
     ]);
@@ -139,16 +141,17 @@ echo '<form id="editform" method="post" data-browser-kind="note" data-browser-id
 echo '<input type="hidden" name="note_id" value="' . $nid . '">';
 echo '<input type="hidden" name="user_id" value="' . $uid . '">';
 if ($isEditor && $canEdit) {
+    $typeSelected = ((string) $n['type'] === 'task' || $assignWanted) ? 'task' : 'memo';
     echo '<p class="field sans"><label for="type">Type</label>';
-    echo form_select('type', ['memo' => 'Memo', 'task' => 'Task'], $n['type'] === 'task' ? 'task' : 'memo', '', 'formselect small') . '</p>';
+    echo form_select('type', ['memo' => 'Memo', 'task' => 'Assignment'], $typeSelected, '', 'formselect small') . '</p>';
     echo '<p class="field sans"><label for="editor_set_block">Block</label>';
     echo form_select('editor_set_block', $blockOpts, (int) $n['editor_set_block'], 'Main', 'formselect') . '</p>';
     echo '<p class="field sans"><label for="editor_set_writer_id">Writer <small class="dk">(overrides Block)</small></label>';
     echo form_select('editor_set_writer_id', $writerOpts, (int) $n['editor_set_writer_id'], 'None — use the block', 'formselect') . '</p>';
     echo '<p class="field sans"><label><input type="checkbox" name="as_assignment" value="1" id="as_assignment"' . $checked . '> Make this an assignment</label></p>';
     echo '<div id="assign-fields">';
-    echo '<p class="field sans"><label for="work">Work</label><input name="work" id="work" maxlength="122" placeholder="task-"></p>';
-    echo '<p class="field sans"><label for="title">Title</label><input name="title" id="title" maxlength="122" placeholder="Untitled"></p>';
+    echo '<p class="field sans"><label for="work">Work</label><input name="work" id="work" maxlength="122" value="' . h((string) ($n['work'] ?? '')) . '" placeholder="task-"></p>';
+    echo '<p class="field sans"><label for="title">Title</label><input name="title" id="title" maxlength="122" value="' . h((string) ($n['title'] ?? '')) . '" placeholder="Untitled"></p>';
     echo '</div>';
 }
 if ($canEdit) {

@@ -107,6 +107,8 @@ CREATE TABLE IF NOT EXISTS notes (
   editor_id BIGINT UNSIGNED DEFAULT NULL,
   editor_set_writer_id BIGINT UNSIGNED DEFAULT 0,
   editor_set_block BIGINT UNSIGNED DEFAULT 0,
+  title VARCHAR(122) DEFAULT NULL,
+  work VARCHAR(122) DEFAULT NULL,
   body MEDIUMTEXT,
   pinned TINYINT(1) NOT NULL DEFAULT 0,
   seen_writer ENUM('new','read','archived') NOT NULL DEFAULT 'new',
