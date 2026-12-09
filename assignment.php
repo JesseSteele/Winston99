@@ -28,7 +28,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $app->csrf->check() && isset($_POST
         $form->fail('m', 'Choose a memo.');
     }
     if ($form->ok()) {
-        $title = writ_title($form->get('title') !== '' ? $form->get('title') : (string) ($memo['title'] ?? ''));
+        $title = clean_title($form->get('title') !== '' ? $form->get('title') : (string) ($memo['title'] ?? ''));
+        if ($title === '') {
+            $title = memo_title_from_body((string) ($memo['body'] ?? ''));
+        }
+        if ($title !== '' && clean_title((string) ($memo['title'] ?? '')) === '') {
+            $app->note->saveBody((int) $memo['id'], (string) ($memo['body'] ?? ''), ['title' => $title]);
+        }
+        $title = writ_title($title);
         $work = clean_title($form->get('work') !== '' ? $form->get('work') : (string) ($memo['work'] ?? ''));
         $blockId = (int) $form->get('block');
         $writerId = (int) $form->get('writer_id');

@@ -17,9 +17,6 @@ if ($app->auth->atLeast('editor')) {
     if (isset($_POST['type'])) {
         $extra['type'] = $_POST['type'] === 'task' ? 'task' : 'memo';
     }
-    if (isset($_POST['title'])) {
-        $extra['title'] = clean_title($_POST['title']);
-    }
     if (isset($_POST['work'])) {
         $extra['work'] = clean_title($_POST['work']);
     }
@@ -31,6 +28,13 @@ if ($app->auth->atLeast('editor')) {
     }
 }
 $body = clean_body($_POST['body'] ?? '');
+if (isset($_POST['title'])) {
+    $title = clean_title($_POST['title']);
+    if ($title === '') {
+        $title = memo_title_from_body($body);
+    }
+    $extra['title'] = $title;
+}
 if (!$app->note->saveBody($nid, $body, $extra)) {
     $item = [
         'kind' => 'note',
@@ -43,4 +47,4 @@ if (!$app->note->saveBody($nid, $body, $extra)) {
     browser_save_remember($item);
     $app->json(['ok' => false, 'browser' => true] + $item);
 }
-$app->json(['ok' => true, 'msg' => 'Saved', 'forget' => ['kind' => 'note', 'id' => $nid]]);
+$app->json(['ok' => true, 'msg' => 'Saved', 'title' => (string) ($extra['title'] ?? ''), 'forget' => ['kind' => 'note', 'id' => $nid]]);
