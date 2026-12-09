@@ -287,13 +287,20 @@
     return /database connection failed|connection refused|SQLSTATE\[HY000\] \[2002\]|Waiting for the database/i.test(s);
   }
 
-  window.pwAjaxForm = function (formId, postTo, updateId, extra) {
+  window.pwAjaxForm = function (formId, postTo, updateId, extra, quiet) {
     var form = document.getElementById(formId);
     var box = document.getElementById(updateId);
     if (!form) return;
     if (pwSaveRetry[formId]) {
       clearTimeout(pwSaveRetry[formId]);
       pwSaveRetry[formId] = null;
+    }
+    function told(kind) {
+      form.dispatchEvent(new CustomEvent('pw-save', { detail: { kind: kind, quiet: !!quiet } }));
+    }
+    function say(html) {
+      if (quiet || !box) return;
+      box.innerHTML = html;
     }
     function send() {
       var fd = new FormData(form);
@@ -312,9 +319,7 @@
             pwSaveRetry[formId] = null;
           }
           if (j.forget && j.forget.kind) pwForgetBrowser(j.forget.kind, j.forget.id);
-          if (box) {
-            box.innerHTML = '<span class="noticegreen noticehide sans">' + (j.msg || 'Saved') + '</span>';
-          }
+          say('<span class="noticegreen noticehide sans">' + (j.msg || 'Saved') + '</span>');
           if (j.source && form.source) form.source.value = j.source;
           if (j.id && form.test_id) form.test_id.value = j.id;
           if (j.work != null && form.work && !String(form.work.value || '').trim()) {
@@ -324,31 +329,33 @@
             form.title.value = j.title;
           }
           window.onbeforeunload = null;
+          told('ok');
           return;
         }
         if (j && j.browser) {
           pwRememberBrowser(j);
-          if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(j.warning || pwDbWarn) + '</span>';
+          say('<span class="warning sans">' + pwEsc(j.warning || pwDbWarn) + '</span>');
           window.onbeforeunload = function () { return ''; };
+          told('browser');
           return;
         }
         if (pwRetryable(x, j, t)) {
           pwHoldFromForm(form, pwDbWarn);
-          if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>';
+          say('<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>');
           window.onbeforeunload = function () { return ''; };
+          told('browser');
           return;
         }
-        if (box) {
-          var cls = (j && j.cls) || 'noticered';
-          box.innerHTML = (j && j.error)
-            ? '<span class="' + cls + ' sans">' + pwEsc(j.error) + '</span>'
-            : (t || '<span class="noticered sans">Save failed</span>');
-        }
+        say((j && j.error)
+          ? '<span class="' + ((j && j.cls) || 'noticered') + ' sans">' + pwEsc(j.error) + '</span>'
+          : (t || '<span class="noticered sans">Save failed</span>'));
+        told('error');
       };
       x.onerror = function () {
         pwHoldFromForm(form, pwDbWarn);
-        if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>';
+        say('<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>');
         window.onbeforeunload = function () { return ''; };
+        told('browser');
       };
       x.send(fd);
     }
@@ -377,7 +384,6 @@
     if (form) form.setAttribute('data-autosave', '1');
     var dirty = false;
     var idle = null;
-    var fromAuto = false;
     var dot = null;
 
     function findSaveButton() {
@@ -414,8 +420,7 @@
         clearTimeout(idle);
         idle = null;
       }
-      fromAuto = true;
-      pwAjaxForm(formId, postTo, updateId, extra);
+      pwAjaxForm(formId, postTo, updateId, extra, true);
     }
 
     function note() {
@@ -439,35 +444,26 @@
       }
       form.addEventListener('input', note);
       form.addEventListener('change', note);
+      form.addEventListener('pw-save', function (e) {
+        var kind = e.detail && e.detail.kind;
+        if (kind === 'browser') {
+          paint(false);
+          dirty = true;
+        } else if (kind === 'ok') {
+          paint(true);
+        }
+        if (e.detail && e.detail.quiet && (kind === 'ok' || kind === 'browser')) flash();
+      });
       setInterval(function () {
         if (dirty) kick();
       }, 30000);
       window.addEventListener('offline', function () { paint(false); });
-      var box = document.getElementById(updateId);
-      if (box && window.MutationObserver) {
-        var obs = new MutationObserver(function () {
-          var warn = box.querySelector('.warning');
-          var ok = box.querySelector('.noticegreen');
-          if (warn) {
-            paint(false);
-            dirty = true;
-          } else if (ok) {
-            paint(true);
-          }
-          if (fromAuto && (warn || ok)) {
-            flash();
-            fromAuto = false;
-          }
-        });
-        obs.observe(box, { childList: true, subtree: true });
-      }
     }
 
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.keyCode === 83)) {
         e.preventDefault();
         dirty = false;
-        fromAuto = false;
         if (idle) {
           clearTimeout(idle);
           idle = null;
