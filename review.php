@@ -102,6 +102,9 @@ echo '<input type="hidden" name="reviewed_writer_id" value="' . (int) $w['writer
 
 if ($peek) {
     echo '<p class="sans notice">Not submitted yet. You can leave editor notes, not a revision.</p>';
+    if (trim((string) ($w['instructions'] ?? '')) !== '') {
+        echo '<h4 class="review">Instructions</h4><section class="writcontent remarks">' . nl_text($w['instructions']) . '</section>';
+    }
     echo '<h3 class="lt">' . h($w['work']) . ' — ' . h($w['title']) . '</h3>';
     echo '<h4 class="review">Writer draft</h4><section class="writcontent draft">' . nl_text($w['draft']) . '</section>';
     echo '<p class="sans">Word count: ' . (int) $w['draft_wordcount'] . '</p>';
@@ -119,6 +122,9 @@ if ($peek) {
     exit;
 }
 
+if (trim((string) ($w['instructions'] ?? '')) !== '') {
+    echo '<h4 class="review">Instructions</h4><section class="writcontent remarks">' . nl_text($w['instructions']) . '</section>';
+}
 echo '<p class="sans">Work</p>';
 echo '<input name="work" value="' . h($w['work']) . '">';
 echo '<p class="sans">Title</p>';

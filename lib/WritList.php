@@ -425,9 +425,9 @@ final class WritList
             $where[] = 'n.editor_set_block = ?';
             $params[] = $bid;
         }
-        $this->appendSearch($where, $params, $st['q'], ['n.body', 'n.type']);
+        $this->appendSearch($where, $params, $st['q'], ['n.body', 'n.title', 'n.type']);
         $order = $st['sort'] === 'title'
-            ? 'n.body ASC, n.save_date DESC'
+            ? 'n.title ASC, n.save_date DESC'
             : 'n.save_date DESC';
         $this->printList(
             $st,
@@ -453,9 +453,9 @@ final class WritList
                 foreach ($rows as $n) {
                     $id = (int) $n['id'];
                     echo '<tr class="' . $cc . '">';
-                    echo '<td>' . h((string) $n['type']) . '</td>';
+                    echo '<td>' . h(memo_type_label((string) $n['type'])) . '</td>';
                     echo '<td>' . h((string) $n['save_date']) . '</td>';
-                    echo '<td>' . h(note_heading($n['body'] ?? '')) . '</td>';
+                    echo '<td>' . h(memo_title($n)) . '</td>';
                     echo '<td>' . h(substr((string) $n['body'], 0, 80)) . '</td>';
                     echo '<td>' . get_switch('Open', 'Open', 'note.php', 'n', (string) $id, 'editNoteButton') . '</td>';
                     echo '<td>' . button('Assign', 'Assignment', 'assignment.php?m=' . $id, 'editNoteButton') . '</td>';
@@ -484,8 +484,8 @@ final class WritList
             $where[] = 'n.editor_set_block = ?';
             $params[] = $bid;
         }
-        $this->appendSearch($where, $params, $st['q'], ['n.body']);
-        $order = $st['sort'] === 'title' ? 'n.body ASC, n.save_date DESC' : 'n.save_date DESC';
+        $this->appendSearch($where, $params, $st['q'], ['n.body', 'n.title']);
+        $order = $st['sort'] === 'title' ? 'n.title ASC, n.save_date DESC' : 'n.save_date DESC';
         $this->printList(
             $st,
             'SELECT COUNT(*) FROM notes n WHERE ' . implode(' AND ', $where),
@@ -499,7 +499,7 @@ final class WritList
                     $id = (int) $n['id'];
                     echo '<tr class="' . $cc . '">';
                     echo '<td>' . h((string) $n['save_date']) . '</td>';
-                    echo '<td>' . h(note_heading($n['body'] ?? '')) . '</td>';
+                    echo '<td>' . h(memo_title($n)) . '</td>';
                     echo '<td>' . h(substr((string) $n['body'], 0, 80)) . '</td>';
                     echo '<td>' . button('Open', 'Open', 'note.php?n=' . $id, 'editNoteButton') . '</td>';
                     echo '</tr>';
@@ -527,9 +527,9 @@ final class WritList
         $in = implode(',', array_fill(0, count($writerIds), '?'));
         $where = ["n.type = 'memo'", "n.status = 'live'", "(n.editor_set_writer_id IN ({$in}) OR n.writer_id IN ({$in}))"];
         $params = array_merge($writerIds, $writerIds);
-        $this->appendSearch($where, $params, $st['q'], ['n.body', 'u.name']);
+        $this->appendSearch($where, $params, $st['q'], ['n.body', 'n.title', 'u.name']);
         $order = match ($st['sort']) {
-            'title' => 'n.body ASC, n.save_date DESC',
+            'title' => 'n.title ASC, n.save_date DESC',
             'writer' => 'u.name ASC, n.save_date DESC',
             default => 'n.save_date DESC',
         };
@@ -551,7 +551,7 @@ final class WritList
                     echo '<tr class="' . $cc . '">';
                     echo '<td>' . h((string) ($n['writer_name'] ?? '')) . '</td>';
                     echo '<td>' . h((string) $n['save_date']) . '</td>';
-                    echo '<td>' . h(note_heading($n['body'] ?? '')) . '</td>';
+                    echo '<td>' . h(memo_title($n)) . '</td>';
                     echo '<td>' . h(substr((string) $n['body'], 0, 80)) . '</td>';
                     echo '<td>' . button('Open', 'Open', 'note.php?n=' . $id, 'editNoteButton') . '</td>';
                     echo '</tr>';
@@ -677,8 +677,8 @@ final class WritList
         $st = $this->listState($whereAmI, ['when', 'title'], 'when');
         $where = ["n.type IN ('memo','task')", "n.status = 'live'", 'n.editor_set_block = ?'];
         $params = [$blockId];
-        $this->appendSearch($where, $params, $st['q'], ['n.body']);
-        $order = $st['sort'] === 'title' ? 'n.body ASC, n.save_date DESC' : 'n.save_date DESC';
+        $this->appendSearch($where, $params, $st['q'], ['n.body', 'n.title']);
+        $order = $st['sort'] === 'title' ? 'n.title ASC, n.save_date DESC' : 'n.save_date DESC';
         $this->printList(
             $st,
             'SELECT COUNT(*) FROM notes n WHERE ' . implode(' AND ', $where),
@@ -691,7 +691,7 @@ final class WritList
                 foreach ($rows as $n) {
                     $id = (int) $n['id'];
                     echo '<tr class="' . $cc . '"><td>' . h((string) $n['save_date']) . '</td>';
-                    echo '<td>' . h(note_heading($n['body'] ?? '')) . '</td>';
+                    echo '<td>' . h(memo_title($n)) . '</td>';
                     echo '<td>' . h(substr((string) $n['body'], 0, 100)) . '</td>';
                     echo '<td>' . button('Open', 'Open', 'note.php?n=' . $id, 'editNoteButton') . '</td></tr>';
                     $cc = $cc === 'lr' ? 'dr' : 'lr';

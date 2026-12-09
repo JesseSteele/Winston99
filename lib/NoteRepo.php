@@ -53,6 +53,14 @@ final class NoteRepo
                 $sql .= ', type = ?';
                 $params[] = $extra['type'];
             }
+            if (isset($extra['title']) && $this->app->db->columnExists('notes', 'title')) {
+                $sql .= ', title = ?';
+                $params[] = $extra['title'];
+            }
+            if (isset($extra['work']) && $this->app->db->columnExists('notes', 'work')) {
+                $sql .= ', work = ?';
+                $params[] = $extra['work'];
+            }
             if (isset($extra['status'])) {
                 $sql .= ', status = ?';
                 $params[] = $extra['status'];
@@ -167,7 +175,7 @@ final class NoteRepo
         $this->app->need('block');
         $out = [];
         foreach ($this->memosForEditor($editorId) as $n) {
-            $title = note_heading($n['body'] ?? '');
+            $title = memo_title($n);
             $paren = 'Main';
             if ((int) ($n['editor_set_writer_id'] ?? 0) > 0) {
                 $w = $this->app->user->find((int) $n['editor_set_writer_id']) ?: [];

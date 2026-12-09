@@ -28,6 +28,19 @@ function writ_title(?string $s): string
     return $t !== '' ? $t : 'Untitled';
 }
 
+/** Memo list title. Empty stored title is Untitled, not the body. */
+function memo_title(?array $n): string
+{
+    $t = clean_title((string) ($n['title'] ?? ''));
+    return $t !== '' ? $t : 'Untitled';
+}
+
+/** Stored type stays task. The screen says assignment. */
+function memo_type_label(?string $type): string
+{
+    return $type === 'task' ? 'assignment' : (string) $type;
+}
+
 /** Blank work stores as task-{id} so the list always has a work name. */
 function writ_work(?string $s, int $id): string
 {
