@@ -355,6 +355,20 @@
     send();
   };
 
+  window.pwMemoType = function () {
+    var sel = document.getElementById('type');
+    var work = document.getElementById('memo-work');
+    var assign = document.getElementById('save-assign');
+    if (!sel) return;
+    function apply() {
+      var task = sel.value === 'task';
+      if (work) work.hidden = !task;
+      if (assign) assign.hidden = !task;
+    }
+    sel.addEventListener('change', apply);
+    apply();
+  };
+
   window.pwBindSave = function (formId, postTo, updateId, extra) {
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.keyCode === 83)) {

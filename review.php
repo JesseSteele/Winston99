@@ -126,9 +126,9 @@ if (trim((string) ($w['instructions'] ?? '')) !== '') {
     echo '<h4 class="review">Instructions</h4><section class="writcontent remarks">' . nl_text($w['instructions']) . '</section>';
 }
 echo '<p class="sans">Work</p>';
-echo '<input name="work" value="' . h($w['work']) . '">';
+echo '<input name="work" class="writ-line" value="' . h($w['work']) . '">';
 echo '<p class="sans">Title</p>';
-echo '<input name="title" value="' . h($w['title']) . '">';
+echo '<input name="title" class="writ-line" value="' . h($w['title']) . '">';
 echo '<h4 class="review">Writer draft</h4><section class="writcontent draft">' . nl_text($w['draft']) . '</section>';
 echo '<p class="sans">Word count: ' . (int) $w['draft_wordcount'] . '</p>';
 echo '<p class="save-row"><button type="button" class="lt_button" title="Save (Ctrl + S)" onclick="pwAjaxForm(\'editsform\',\'ajax/save-review.php\',\'ajax_changes\');offNavWarn();">Save</button> ';

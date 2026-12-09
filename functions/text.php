@@ -42,10 +42,10 @@ function memo_type_label(?string $type): string
 }
 
 /** Words kept from the first line when a memo title is left blank.
- *  A 100-headline New York Times sample averaged 8.6 words; the longest
- *  were 14. NYT, Washington Post, Guardian, Times, and Independent
- *  headlines average 10–11, and a few run to 17–19. Fourteen is the
- *  working maximum of a daily newspaper title.
+ *  Stop at the first sentence or at 14 words, whichever comes first.
+ *  Fourteen is the longest headline in a 100-headline New York Times
+ *  sample (average 8.6). NYT, Washington Post, Guardian, Times, and
+ *  Independent headlines average 10–11.
  */
 function memo_title_from_body(?string $body): string
 {
@@ -55,6 +55,9 @@ function memo_title_from_body(?string $body): string
         return '';
     }
     $line = str_replace(["\u{2013}", "\u{2014}"], ' ', $line);
+    if (preg_match('/^.*?[.!?。！？](?=\s|$)/u', $line, $m)) {
+        $line = $m[0];
+    }
     $line = trim(preg_replace('/\s+/u', ' ', $line) ?? $line);
     if ($line === '') {
         return '';

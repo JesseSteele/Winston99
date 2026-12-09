@@ -1655,6 +1655,37 @@ p.field textarea {
   max-width: 100%;
 }
 
+/* Title left, work right. They split the row and wrap when the window is narrow. */
+.memo-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  gap: 0.35em 1.2em;
+  width: 100%;
+  margin: 0.7em 0;
+}
+.memo-pair .memo-col label {
+  display: block;
+  margin-bottom: 0.35em;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+.memo-pair .memo-col input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.memo-pair .memo-col[hidden] {
+  display: none;
+}
+
+/* Writ work and title: same full width, work above title. */
+input.writ-line {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .comment-block {
   margin: 0.6em 0 1em;
 }

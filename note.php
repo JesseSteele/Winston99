@@ -5,7 +5,7 @@ require __DIR__ . '/lib/boot.php';
 $u = $app->auth->requireUser();
 $uid = $app->auth->id();
 $isEditor = $app->auth->atLeast('editor');
-$assignWanted = isset($_GET['assign']) || isset($_POST['new_assignment']) || !empty($_POST['as_assignment']);
+$assignWanted = isset($_GET['assign']) || isset($_POST['new_assignment']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['new_note']) || isset($_POST['new_assignment'])) && $app->csrf->check()) {
     $id = $app->note->create([
@@ -49,6 +49,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $n && $isEditor && $app->csrf->chec
         'editor_set_block' => $blockId,
     ]);
     $n = $app->note->find($nid);
+    $isTask = ($_POST['type'] ?? '') === 'task';
+    if (!$isTask) {
+        $app->view->setFlash('Saved as a memo.');
+        $app->redirect('note.php?n=' . $nid);
+    }
     $ids = [];
     if ($writerId > 0) {
         $ids[] = $writerId;
@@ -140,7 +145,6 @@ foreach ($writers as $wr) {
     $writerOpts[(int) $wr['id']] = $wr['name'] . ' (' . $wr['username'] . ')';
 }
 
-$checked = $assignWanted ? ' checked' : '';
 echo '<form id="editform" method="post" data-browser-kind="note" data-browser-id="' . (int) $nid . '">' . $app->csrf->field();
 echo '<input type="hidden" name="note_id" value="' . $nid . '">';
 echo '<input type="hidden" name="user_id" value="' . $uid . '">';
@@ -152,22 +156,24 @@ if ($isEditor && $canEdit) {
     echo form_select('editor_set_block', $blockOpts, (int) $n['editor_set_block'], 'Main', 'formselect') . '</p>';
     echo '<p class="field sans"><label for="editor_set_writer_id">Writer <small class="dk">(overrides Block)</small></label>';
     echo form_select('editor_set_writer_id', $writerOpts, (int) $n['editor_set_writer_id'], 'None — use the block', 'formselect') . '</p>';
-    echo '<p class="field sans"><label><input type="checkbox" name="as_assignment" value="1" id="as_assignment"' . $checked . '> Make this an assignment</label></p>';
-    echo '<div id="assign-fields">';
-    echo '<p class="field sans"><label for="work">Work</label><input name="work" id="work" maxlength="122" value="' . h((string) ($n['work'] ?? '')) . '" placeholder="task-"></p>';
-    echo '<p class="field sans"><label for="title">Title</label><input name="title" id="title" maxlength="122" value="' . h((string) ($n['title'] ?? '')) . '" placeholder="Untitled"></p>';
+    $workHidden = $typeSelected === 'task' ? '' : ' hidden';
+    echo '<div id="memo-pair" class="memo-pair">';
+    echo '<div class="memo-col"><label for="title">Title</label>';
+    echo '<input name="title" id="title" maxlength="122" value="' . h((string) ($n['title'] ?? '')) . '" placeholder="Untitled"></div>';
+    echo '<div class="memo-col" id="memo-work"' . $workHidden . '><label for="work">Work</label>';
+    echo '<input name="work" id="work" maxlength="122" value="' . h((string) ($n['work'] ?? '')) . '" placeholder="task-"></div>';
     echo '</div>';
 }
 if ($canEdit) {
     echo '<p class="save-row"><button type="button" class="lt_button small" title="Save (Ctrl + S)" onclick="pwAjaxForm(\'editform\',\'ajax/save-note.php\',\'ajax_changes\');offNavWarn();">Save</button> ';
     echo '<span id="ajax_changes"></span></p>';
     if ($isEditor) {
-        echo '<p class="save-row"><button type="submit" name="make_assignment" class="lt_button" value="1">Save and assign</button></p>';
+        echo '<p class="save-row" id="save-assign"' . ($typeSelected === 'task' ? '' : ' hidden') . '><button type="submit" name="make_assignment" class="lt_button" value="1">Save and assign</button></p>';
     }
 }
 echo '<p><textarea name="body" id="writingArea" class="writingBox" rows="16" cols="82" onchange="onNavWarn()"' . ($canEdit ? '' : ' readonly') . '>' . h($n['body']) . '</textarea></p>';
 echo '</form>';
 if ($canEdit) {
-    echo '<script>pwBindSave("editform","ajax/save-note.php","ajax_changes");</script>';
+    echo '<script>pwBindSave("editform","ajax/save-note.php","ajax_changes");pwMemoType();</script>';
 }
 $app->view->end();
