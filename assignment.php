@@ -88,7 +88,7 @@ foreach ($writers as $wr) {
 
 $app->view->start('New assignment', 'assign', 'editor');
 echo '<h2 class="lt">New assignment</h2>';
-echo '<p class="sans dk">An assignment is a writ with a memo attached as instructions. Same form as a new memo, with “make this an assignment” already on.</p>';
+echo '<p class="sans dk">An assignment is a writ with a memo attached as instructions. Set the type to Assignment on the memo.</p>';
 echo '<p>' . post_button('New assignment +', 'Compose a memo and assign it', 'assignment.php', 'new_assignment', '1', 'newNoteButton', $app->csrf->token()) . '</p>';
 if ($form->get('m') === '' && $mid) {
     $form->put('m', (string) $mid);

@@ -198,9 +198,9 @@ $workShow = (string) $w['work'];
 if ($workShow === '' || $workShow === 'task-' . $wid) {
     $workShow = '';
 }
-echo '<p class="sans">Work</p><input name="work" id="work" class="readBox" maxlength="122" value="' . h($workShow) . '" placeholder="task-' . (int) $wid . '" onchange="onNavWarn()">';
+echo '<p class="sans">Work</p><input name="work" id="work" class="writ-line" maxlength="122" value="' . h($workShow) . '" placeholder="task-' . (int) $wid . '" onchange="onNavWarn()">';
 $titleShow = ((string) $w['title'] === 'Untitled' || (string) $w['title'] === '') ? '' : (string) $w['title'];
-echo '<p class="sans">Title</p><input name="title" id="title" class="writingBox" maxlength="122" value="' . h($titleShow) . '" placeholder="Untitled" onchange="onNavWarn()">';
+echo '<p class="sans">Title</p><input name="title" id="title" class="writ-line" maxlength="122" value="' . h($titleShow) . '" placeholder="Untitled" onchange="onNavWarn()">';
 if ($w['instructions']) {
     echo '<h4 class="review">Instructions</h4><section class="writcontent remarks">' . nl_text($w['instructions']) . '</section>';
 }
