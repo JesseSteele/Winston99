@@ -287,13 +287,20 @@
     return /database connection failed|connection refused|SQLSTATE\[HY000\] \[2002\]|Waiting for the database/i.test(s);
   }
 
-  window.pwAjaxForm = function (formId, postTo, updateId, extra) {
+  window.pwAjaxForm = function (formId, postTo, updateId, extra, quiet) {
     var form = document.getElementById(formId);
     var box = document.getElementById(updateId);
     if (!form) return;
     if (pwSaveRetry[formId]) {
       clearTimeout(pwSaveRetry[formId]);
       pwSaveRetry[formId] = null;
+    }
+    function told(kind) {
+      form.dispatchEvent(new CustomEvent('pw-save', { detail: { kind: kind, quiet: !!quiet } }));
+    }
+    function say(html) {
+      if (quiet || !box) return;
+      box.innerHTML = html;
     }
     function send() {
       var fd = new FormData(form);
@@ -312,9 +319,7 @@
             pwSaveRetry[formId] = null;
           }
           if (j.forget && j.forget.kind) pwForgetBrowser(j.forget.kind, j.forget.id);
-          if (box) {
-            box.innerHTML = '<span class="noticegreen noticehide sans">' + (j.msg || 'Saved') + '</span>';
-          }
+          say('<span class="noticegreen noticehide sans">' + (j.msg || 'Saved') + '</span>');
           if (j.source && form.source) form.source.value = j.source;
           if (j.id && form.test_id) form.test_id.value = j.id;
           if (j.work != null && form.work && !String(form.work.value || '').trim()) {
@@ -324,31 +329,33 @@
             form.title.value = j.title;
           }
           window.onbeforeunload = null;
+          told('ok');
           return;
         }
         if (j && j.browser) {
           pwRememberBrowser(j);
-          if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(j.warning || pwDbWarn) + '</span>';
+          say('<span class="warning sans">' + pwEsc(j.warning || pwDbWarn) + '</span>');
           window.onbeforeunload = function () { return ''; };
+          told('browser');
           return;
         }
         if (pwRetryable(x, j, t)) {
           pwHoldFromForm(form, pwDbWarn);
-          if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>';
+          say('<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>');
           window.onbeforeunload = function () { return ''; };
+          told('browser');
           return;
         }
-        if (box) {
-          var cls = (j && j.cls) || 'noticered';
-          box.innerHTML = (j && j.error)
-            ? '<span class="' + cls + ' sans">' + pwEsc(j.error) + '</span>'
-            : (t || '<span class="noticered sans">Save failed</span>');
-        }
+        say((j && j.error)
+          ? '<span class="' + ((j && j.cls) || 'noticered') + ' sans">' + pwEsc(j.error) + '</span>'
+          : (t || '<span class="noticered sans">Save failed</span>'));
+        told('error');
       };
       x.onerror = function () {
         pwHoldFromForm(form, pwDbWarn);
-        if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>';
+        say('<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>');
         window.onbeforeunload = function () { return ''; };
+        told('browser');
       };
       x.send(fd);
     }
@@ -370,9 +377,97 @@
   };
 
   window.pwBindSave = function (formId, postTo, updateId, extra) {
+    var form = document.getElementById(formId);
+    if (form && form.getAttribute('data-autosave') === '1') {
+      return;
+    }
+    if (form) form.setAttribute('data-autosave', '1');
+    var dirty = false;
+    var idle = null;
+    var dot = null;
+
+    function findSaveButton() {
+      if (!form) return null;
+      var list = form.querySelectorAll('button, input[type="button"]');
+      var a = "pwAjaxForm('" + formId + "'";
+      var b = 'pwAjaxForm("' + formId + '"';
+      for (var i = 0; i < list.length; i++) {
+        var oc = list[i].getAttribute('onclick') || '';
+        if (oc.indexOf(a) !== -1 || oc.indexOf(b) !== -1) return list[i];
+      }
+      return null;
+    }
+
+    function paint(on) {
+      if (!dot) return;
+      dot.classList.toggle('is-off', !on);
+      var tip = on ? 'Connected, auto-saving' : 'Reconnecting, auto-saving in browser';
+      dot.title = tip;
+      dot.setAttribute('aria-label', tip);
+    }
+
+    function flash() {
+      if (!dot) return;
+      dot.classList.remove('ticked');
+      void dot.offsetWidth;
+      dot.classList.add('ticked');
+    }
+
+    function kick() {
+      if (!dirty) return;
+      dirty = false;
+      if (idle) {
+        clearTimeout(idle);
+        idle = null;
+      }
+      pwAjaxForm(formId, postTo, updateId, extra, true);
+    }
+
+    function note() {
+      dirty = true;
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(kick, 3000);
+    }
+
+    if (form) {
+      var btn = findSaveButton();
+      if (btn) {
+        dot = document.createElement('span');
+        dot.className = 'autosave-dot';
+        dot.title = 'Connected, auto-saving';
+        dot.setAttribute('aria-label', 'Connected, auto-saving');
+        dot.innerHTML = '<svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.2 L4.8 8.8 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        var fs = window.getComputedStyle(btn).fontSize;
+        if (fs) dot.style.fontSize = fs;
+        if (!navigator.onLine) paint(false);
+        btn.insertAdjacentElement('afterend', dot);
+      }
+      form.addEventListener('input', note);
+      form.addEventListener('change', note);
+      form.addEventListener('pw-save', function (e) {
+        var kind = e.detail && e.detail.kind;
+        if (kind === 'browser') {
+          paint(false);
+          dirty = true;
+        } else if (kind === 'ok') {
+          paint(true);
+        }
+        if (e.detail && e.detail.quiet && (kind === 'ok' || kind === 'browser')) flash();
+      });
+      setInterval(function () {
+        if (dirty) kick();
+      }, 30000);
+      window.addEventListener('offline', function () { paint(false); });
+    }
+
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.keyCode === 83)) {
         e.preventDefault();
+        dirty = false;
+        if (idle) {
+          clearTimeout(idle);
+          idle = null;
+        }
         pwAjaxForm(formId, postTo, updateId, extra);
       }
     });

@@ -2011,6 +2011,52 @@ span.warning {
   color: #d08948;
 }
 
+/* Cap-height presence dot beside Save. Lighter check on a dark fill
+   stays readable; a darker check sinks into the green. Light themes
+   flip that. */
+.autosave-dot {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  width: 1cap;
+  height: 1cap;
+  margin-left: 0.45em;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #448844;
+  color: #c8ecc8;
+  position: relative;
+}
+.autosave-dot.is-off {
+  background: #d08948;
+  color: #f6decc;
+}
+.autosave-dot .tick {
+  position: absolute;
+  left: 22%;
+  top: 24%;
+  width: 56%;
+  height: 56%;
+  opacity: 0;
+  pointer-events: none;
+}
+.autosave-dot.ticked .tick {
+  animation: autosaveTick 1s ease-out;
+}
+@keyframes autosaveTick {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+html.tone-light .autosave-dot {
+  background: #2d6a32;
+  color: #143d1c;
+}
+html.tone-light .autosave-dot.is-off {
+  background: #8a4e12;
+  color: #3d2208;
+}
+
 .error,
 p.error,
 span.error {
