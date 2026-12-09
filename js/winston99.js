@@ -320,6 +320,9 @@
           if (j.work != null && form.work && !String(form.work.value || '').trim()) {
             form.work.value = j.work;
           }
+          if (j.title && form.title && !String(form.title.value || '').trim()) {
+            form.title.value = j.title;
+          }
           window.onbeforeunload = null;
           return;
         }

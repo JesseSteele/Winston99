@@ -33,13 +33,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['copy_memo']) && $n &&
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $n && $isEditor && $app->csrf->check() && isset($_POST['make_assignment'])) {
-    $title = writ_title($_POST['title'] ?? '');
+    $title = clean_title($_POST['title'] ?? '');
+    if ($title === '') {
+        $title = memo_title_from_body($_POST['body'] ?? $n['body'] ?? '');
+    }
+    $title = writ_title($title);
     $work = clean_title($_POST['work'] ?? '');
     $blockId = (int) ($_POST['editor_set_block'] ?? 0);
     $writerId = (int) ($_POST['editor_set_writer_id'] ?? 0);
     $app->note->saveBody($nid, clean_body($_POST['body'] ?? $n['body'] ?? ''), [
         'type' => ($_POST['type'] ?? '') === 'task' ? 'task' : 'memo',
-        'title' => clean_title($_POST['title'] ?? ''),
+        'title' => $title === 'Untitled' ? '' : $title,
         'work' => clean_title($_POST['work'] ?? ''),
         'editor_set_writer_id' => $writerId,
         'editor_set_block' => $blockId,

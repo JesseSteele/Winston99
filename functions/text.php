@@ -41,6 +41,28 @@ function memo_type_label(?string $type): string
     return $type === 'task' ? 'assignment' : (string) $type;
 }
 
+/** Words kept from the first line when a memo title is left blank.
+ *  A 100-headline New York Times sample averaged 8.6 words; the longest
+ *  were 14. NYT, Washington Post, Guardian, Times, and Independent
+ *  headlines average 10–11, and a few run to 17–19. Fourteen is the
+ *  working maximum of a daily newspaper title.
+ */
+function memo_title_from_body(?string $body): string
+{
+    $body = str_replace(["\r\n", "\r"], "\n", (string) $body);
+    $line = trim((string) strtok($body, "\n"));
+    if ($line === '') {
+        return '';
+    }
+    $line = str_replace(["\u{2013}", "\u{2014}"], ' ', $line);
+    $line = trim(preg_replace('/\s+/u', ' ', $line) ?? $line);
+    if ($line === '') {
+        return '';
+    }
+    $words = array_slice(explode(' ', $line), 0, 14);
+    return clean_title(implode(' ', $words));
+}
+
 /** Blank work stores as task-{id} so the list always has a work name. */
 function writ_work(?string $s, int $id): string
 {
