@@ -287,20 +287,16 @@
     return /database connection failed|connection refused|SQLSTATE\[HY000\] \[2002\]|Waiting for the database/i.test(s);
   }
 
-  window.pwAjaxForm = function (formId, postTo, updateId, extra, quiet) {
+  window.pwAjaxForm = function (formId, postTo, updateId, extra) {
     var form = document.getElementById(formId);
-    var box = document.getElementById(updateId);
+    var box = updateId ? document.getElementById(updateId) : null;
     if (!form) return;
     if (pwSaveRetry[formId]) {
       clearTimeout(pwSaveRetry[formId]);
       pwSaveRetry[formId] = null;
     }
     function told(kind) {
-      form.dispatchEvent(new CustomEvent('pw-save', { detail: { kind: kind, quiet: !!quiet } }));
-    }
-    function say(html) {
-      if (quiet || !box) return;
-      box.innerHTML = html;
+      form.dispatchEvent(new CustomEvent('pw-save', { detail: { kind: kind } }));
     }
     function send() {
       var fd = new FormData(form);
@@ -319,7 +315,7 @@
             pwSaveRetry[formId] = null;
           }
           if (j.forget && j.forget.kind) pwForgetBrowser(j.forget.kind, j.forget.id);
-          say('<span class="noticegreen noticehide sans">' + (j.msg || 'Saved') + '</span>');
+          if (box) box.innerHTML = '<span class="noticegreen noticehide sans">' + (j.msg || 'Saved') + '</span>';
           if (j.source && form.source) form.source.value = j.source;
           if (j.id && form.test_id) form.test_id.value = j.id;
           if (j.work != null && form.work && !String(form.work.value || '').trim()) {
@@ -334,26 +330,28 @@
         }
         if (j && j.browser) {
           pwRememberBrowser(j);
-          say('<span class="warning sans">' + pwEsc(j.warning || pwDbWarn) + '</span>');
+          if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(j.warning || pwDbWarn) + '</span>';
           window.onbeforeunload = function () { return ''; };
           told('browser');
           return;
         }
         if (pwRetryable(x, j, t)) {
           pwHoldFromForm(form, pwDbWarn);
-          say('<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>');
+          if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>';
           window.onbeforeunload = function () { return ''; };
           told('browser');
           return;
         }
-        say((j && j.error)
-          ? '<span class="' + ((j && j.cls) || 'noticered') + ' sans">' + pwEsc(j.error) + '</span>'
-          : (t || '<span class="noticered sans">Save failed</span>'));
+        if (box) {
+          box.innerHTML = (j && j.error)
+            ? '<span class="' + ((j && j.cls) || 'noticered') + ' sans">' + pwEsc(j.error) + '</span>'
+            : (t || '<span class="noticered sans">Save failed</span>');
+        }
         told('error');
       };
       x.onerror = function () {
         pwHoldFromForm(form, pwDbWarn);
-        say('<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>');
+        if (box) box.innerHTML = '<span class="warning sans">' + pwEsc(pwDbWarn) + '</span>';
         window.onbeforeunload = function () { return ''; };
         told('browser');
       };
@@ -384,6 +382,7 @@
     if (form) form.setAttribute('data-autosave', '1');
     var dirty = false;
     var idle = null;
+    var wantCheck = false;
     var dot = null;
 
     function findSaveButton() {
@@ -420,7 +419,8 @@
         clearTimeout(idle);
         idle = null;
       }
-      pwAjaxForm(formId, postTo, updateId, extra, true);
+      wantCheck = true;
+      pwAjaxForm(formId, postTo, null, extra);
     }
 
     function note() {
@@ -452,7 +452,10 @@
         } else if (kind === 'ok') {
           paint(true);
         }
-        if (e.detail && e.detail.quiet && (kind === 'ok' || kind === 'browser')) flash();
+        if (wantCheck && (kind === 'ok' || kind === 'browser')) {
+          flash();
+          wantCheck = false;
+        }
       });
       setInterval(function () {
         if (dirty) kick();
@@ -464,6 +467,7 @@
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.keyCode === 83)) {
         e.preventDefault();
         dirty = false;
+        wantCheck = false;
         if (idle) {
           clearTimeout(idle);
           idle = null;
